@@ -239,6 +239,13 @@ export default function Page() {
     return gross >= 0 ? gross : null;
   }, [confirmedStart, confirmedEnd, confirmedOvernight]);
 
+  /* 「翌日またぎ」の消し忘れ：始業から終業まで24時間以上になるのは、普通は消し忘れだけ */
+  const overnightSuspect = confirmedOvernight && grossSeconds != null && grossSeconds >= 24 * 3600;
+  const onFixOvernight = useCallback(() => {
+    setOvernight(false);
+    setConfirmedOvernight(false);
+  }, []);
+
   const targetSeconds = useMemo(() => targetH * 3600 + targetM * 60, [targetH, targetM]);
 
   /* 目標終了プレビュー（始業＋目標（＋休憩）） */
@@ -480,6 +487,13 @@ export default function Page() {
           <section className="mt-6 grid grid-cols-1 gap-6">
             <div className="rounded-xl border border-sky-200 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-semibold">結果</h2>
+
+              {overnightSuspect && (
+                <div role="alert" className="mt-3 rounded-lg border border-amber-500 bg-amber-100 p-3 text-amber-950">
+                  <p className="font-semibold">始業から終業まで{Math.floor(grossSeconds! / 3600)}時間{Math.floor((grossSeconds! % 3600) / 60)}分になっています。「翌日またぎ」がオンのままではありませんか？</p>
+                  <button type="button" onClick={onFixOvernight} className="mt-2 min-h-11 rounded-lg border border-amber-700 bg-white px-4 py-2 font-medium text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">オフにして計算し直す</button>
+                </div>
+              )}
 
               {/* 横並び（md以上3列）／狭い幅（1列＝縦3段） */}
               <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
